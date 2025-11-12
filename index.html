@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sentiment Analyzer</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;font-family:'Poppins',sans-serif;}
+  body{
+    background:radial-gradient(circle at 10% 20%,#0a0a23,#1b2735 80%);
+    color:#fff;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex-direction:column;
+    padding-bottom:60px;
+  }
+  .app{
+    background:rgba(255,255,255,0.06);
+    backdrop-filter:blur(14px);
+    padding:30px;
+    border-radius:20px;
+    box-shadow:0 6px 25px rgba(0,0,0,0.5);
+    width:90%;
+    max-width:480px;
+    text-align:center;
+  }
+  .app textarea{
+    width:100%;
+    height:120px;
+    border:none;
+    outline:none;
+    border-radius:12px;
+    padding:15px;
+    font-size:16px;
+    color:#fff;
+    background:rgba(255,255,255,0.1);
+    resize:none;
+  }
+  .actions{
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    gap:10px;
+    margin-top:20px;
+  }
+  .btn{
+    background:linear-gradient(90deg,#00e1ff,#0072ff);
+    border:none;
+    color:#001222;
+    padding:12px 28px;
+    border-radius:30px;
+    cursor:pointer;
+    font-weight:600;
+    transition:0.3s;
+  }
+  .btn:hover{transform:scale(1.05);}
+  .mic-btn{
+    background:linear-gradient(90deg,#ff4f4f,#ff9a00);
+    border:none;
+    color:#fff;
+    padding:12px 20px;
+    border-radius:50%;
+    cursor:pointer;
+    transition:0.3s;
+    font-size:18px;
+  }
+  .mic-btn.active{
+    animation:pulse 1s infinite;
+  }
+  @keyframes pulse{
+    0%{box-shadow:0 0 0 0 rgba(255,0,0,0.6);}
+    70%{box-shadow:0 0 0 15px rgba(255,0,0,0);}
+    100%{box-shadow:0 0 0 0 rgba(255,0,0,0);}
+  }
+  .result{
+    margin-top:25px;
+    display:none;
+    flex-direction:column;
+    align-items:center;
+    gap:10px;
+  }
+  .result i{
+    font-size:40px;
+  }
+  .result p{
+    font-size:18px;
+  }
+  footer{
+    position:fixed;
+    bottom:0;
+    width:100%;
+    overflow:hidden;
+    background:linear-gradient(90deg,#ff007f,#ffcc00,#00ffcc,#0072ff,#ff007f);
+    background-size:400% 400%;
+    animation:gradient 8s linear infinite;
+    color:#000;
+    font-weight:600;
+    text-align:center;
+  }
+  footer p{
+    white-space:nowrap;
+    display:inline-block;
+    animation:slide 15s linear infinite;
+    padding:8px 0;
+  }
+  @keyframes gradient{
+    0%{background-position:0% 50%;}
+    100%{background-position:100% 50%;}
+  }
+  @keyframes slide{
+    0%{transform:translateX(100%);}
+    100%{transform:translateX(-100%);}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <textarea id="textInput" placeholder="Type or speak your sentence..."></textarea>
+  
+  <div class="actions">
+    <button class="btn" id="analyzeBtn"><i class="fa-solid fa-brain"></i> Analyze</button>
+    <button class="mic-btn" id="micBtn"><i class="fa-solid fa-microphone"></i></button>
+  </div>
+  
+  <div class="result" id="result">
+    <i class="fa-regular fa-face-smile" id="icon"></i>
+    <p id="sentimentText">Your sentiment will appear here</p>
+  </div>
+</div>
+
+<footer>
+  <p>If there is any fault in any tool please let us know</p>
+</footer>
+
+<script>
+const analyzeBtn=document.getElementById("analyzeBtn");
+const textInput=document.getElementById("textInput");
+const result=document.getElementById("result");
+const icon=document.getElementById("icon");
+const sentimentText=document.getElementById("sentimentText");
+const micBtn=document.getElementById("micBtn");
+
+const positiveWords=["happy","great","love","awesome","excellent","fantastic","good","amazing","positive","wonderful","joy"];
+const negativeWords=["sad","bad","hate","terrible","awful","horrible","angry","worst","disappointing","upset","negative"];
+
+analyzeBtn.addEventListener("click",()=>{
+  analyzeSentiment(textInput.value);
+});
+
+function analyzeSentiment(text){
+  const t=text.toLowerCase().trim();
+  if(!t){
+    sentimentText.textContent="Please enter or say something.";
+    result.style.display="flex";
+    icon.className="fa-solid fa-circle-exclamation";
+    icon.style.color="#ffcc00";
+    return;
+  }
+  let score=0;
+  positiveWords.forEach(word=>{if(t.includes(word))score++;});
+  negativeWords.forEach(word=>{if(t.includes(word))score--;});
+  result.style.display="flex";
+  if(score>0){
+    icon.className="fa-regular fa-face-smile";
+    icon.style.color="#00ffcc";
+    sentimentText.textContent="Positive Sentiment 😊";
+  }else if(score<0){
+    icon.className="fa-regular fa-face-frown";
+    icon.style.color="#ff4f4f";
+    sentimentText.textContent="Negative Sentiment 😠";
+  }else{
+    icon.className="fa-regular fa-face-meh";
+    icon.style.color="#ffcc00";
+    sentimentText.textContent="Neutral Sentiment 😐";
+  }
+}
+
+// 🎙 Voice recognition feature
+let recognition;
+if('webkitSpeechRecognition' in window){
+  recognition=new webkitSpeechRecognition();
+  recognition.lang='en-US';
+  recognition.continuous=false;
+  recognition.interimResults=false;
+  
+  recognition.onstart=()=>{
+    micBtn.classList.add("active");
+  };
+  recognition.onend=()=>{
+    micBtn.classList.remove("active");
+  };
+  recognition.onresult=(event)=>{
+    const transcript=event.results[0][0].transcript;
+    textInput.value=transcript;
+    analyzeSentiment(transcript);
+  };
+  
+  micBtn.addEventListener("click",()=>{
+    recognition.start();
+  });
+}else{
+  micBtn.style.display="none";
+  alert("Your browser doesn't support speech recognition.");
+}
+</script>
+</body>
+</html>
